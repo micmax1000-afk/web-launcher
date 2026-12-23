@@ -244,6 +244,7 @@ internal fun MainActivity.renderSettings() {
     val accentLabel = when (repo.getAccent()) {
         "amber" -> "Ambra"
         "green" -> "Verde"
+        "lime" -> "Lime"
         else -> "Blu"
     }
     row("Colore", value = accentLabel) { showAccentPicker() }
@@ -589,8 +590,8 @@ internal fun MainActivity.showThemePicker() {
 }
 
 internal fun MainActivity.showAccentPicker() {
-    val modes = arrayOf("blue", "amber", "green")
-    val labels = arrayOf("Blu", "Ambra", "Verde")
+    val modes = arrayOf("blue", "amber", "green", "lime")
+    val labels = arrayOf("Blu", "Ambra", "Verde", "Lime")
     val current = modes.indexOf(repo.getAccent()).coerceAtLeast(0)
     MaterialAlertDialogBuilder(this)
         .setTitle("Colore")

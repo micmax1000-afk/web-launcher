@@ -24,6 +24,11 @@ import java.util.UUID
 private fun MainActivity.accentColor() =
     com.google.android.material.color.MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary, 0xFF5B8CFF.toInt())
 
+/** Testo leggibile sopra l'accento: scuro sugli accenti chiari (lime di notte), bianco sugli altri. */
+internal fun onAccentColor(accent: Int): Int =
+    if (androidx.core.graphics.ColorUtils.calculateLuminance(accent) > 0.35) 0xFF101216.toInt()
+    else android.graphics.Color.WHITE
+
 /**
  * La finestra «Chiedi»: una chat a tutto schermo dentro l'app. Le conversazioni si salvano (Cronologia).
  * [attachments] viaggiano col primo messaggio (foto o PDF).
@@ -57,7 +62,7 @@ internal fun MainActivity.showAskPage(
 
         fun bubble(text: CharSequence, user: Boolean): TextView = TextView(this).apply {
             this.text = text; textSize = 15.5f; setLineSpacing(0f, 1.15f)
-            setTextColor(if (user) Color.WHITE else palette.text)
+            setTextColor(if (user) onAccentColor(accent) else palette.text)
             setTextIsSelectable(true)
             setPadding(dp(14), dp(10), dp(14), dp(10))
             background = GradientDrawable().apply {
@@ -262,9 +267,12 @@ internal fun MainActivity.setupAskBar() {
     val mic = findViewById<View>(R.id.btnMic)
     (mic.parent as? LinearLayout)?.let { row ->
         row.addView(ImageButton(this).apply {
-            setImageResource(R.drawable.ic_ai); setColorFilter(accent); contentDescription = "Chiedi all'AI"; background = null
+            setImageResource(R.drawable.ic_ai); setColorFilter(onAccentColor(accent)); contentDescription = "Chiedi all'AI"
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
+            foreground = androidx.core.content.ContextCompat.getDrawable(
+                this@setupAskBar, android.R.drawable.list_selector_background)
             setPadding(dp(11), dp(11), dp(11), dp(11)); scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(2) }
             setOnClickListener {
                 val q = searchInput.text?.toString()?.trim().orEmpty()
                 searchInput.setText("")

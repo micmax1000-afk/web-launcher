@@ -382,10 +382,6 @@ class MainActivity : AppCompatActivity() {
         searchInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) { runSearchFromBox(); true } else false
         }
-        findViewById<View>(R.id.aiSearchHint).setOnClickListener {
-            val q = searchInput.text?.toString()?.trim().orEmpty()
-            if (q.isNotEmpty()) { searchInput.setText(""); showAskPage(prefill = q, autoSend = true) }
-        }
         webSearchHint.setOnClickListener {
             val q = searchInput.text?.toString()?.trim().orEmpty()
             if (q.isNotEmpty()) openInBrowser(searchUrl(q))

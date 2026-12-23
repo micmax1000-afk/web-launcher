@@ -18,4 +18,6 @@
     <color name="icon_tile">#222C3F</color>
     <color name="accent_amber">#E2A15A</color>
     <color name="accent_green">#2FBF71</color>
+    <!-- lime su fondo scuro: contrasto 14.9:1 sul fondo; sopra ci va testo scuro -->
+    <color name="accent_lime">#C6F24E</color>
 </resources>
