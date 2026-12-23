@@ -38,25 +38,43 @@ class NewsAdapter(
         val ctx = itemView.context
         val palette = AppRepository.palette(ctx)
         val accent = com.google.android.material.color.MaterialColors.getColor(ctx, androidx.appcompat.R.attr.colorPrimary, 0xFF5B8CFF.toInt())
+        val featured = position == 0
+        val d = ctx.resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
         (itemView as MaterialCardView).apply {
             setCardBackgroundColor(palette.card)
-            strokeColor = palette.stroke
+            // la prima notizia si riconosce anche senza foto: bordo accento
+            strokeColor = if (featured) accent else palette.stroke
+            strokeWidth = dp(if (featured) 2 else 1).coerceAtLeast(1)
         }
+        itemView.findViewById<View>(R.id.newsBody).setPadding(
+            dp(if (featured) 16 else 12), dp(if (featured) 14 else 10),
+            dp(if (featured) 16 else 12), dp(if (featured) 14 else 10))
         val meta = itemView.findViewById<TextView>(R.id.newsMeta)
         val title = itemView.findViewById<TextView>(R.id.newsTitle)
         val also = itemView.findViewById<TextView>(R.id.newsAlso)
         val hero = itemView.findViewById<ImageView>(R.id.newsHero)
         val thumb = itemView.findViewById<ImageView>(R.id.newsThumb)
-        meta.text = "${item.source} · ${ago(item.time)}"
+        meta.text = if (featured) "IN EVIDENZA · ${item.source} · ${ago(item.time)}"
+            else "${item.source} · ${ago(item.time)}"
         meta.setTextColor(accent)
         title.text = item.title
         title.setTextColor(palette.text)
+        title.textSize = if (featured) 20f else 15.5f
+        title.maxLines = if (featured) 4 else 3
+        val summary = itemView.findViewById<TextView>(R.id.newsSummary)
+        val summaryText = item.summary.trim()
+        summary.visibility = if (featured && summaryText.isNotEmpty()) View.VISIBLE else View.GONE
+        summary.text = summaryText
+        summary.setTextColor(palette.textMuted)
         val others = item.also ?: emptyList()
         also.visibility = if (others.isEmpty()) View.GONE else View.VISIBLE
         also.text = "Anche su: " + others.take(4).joinToString(", ")
         also.setTextColor(palette.textMuted)
         // big picture for the first story and for stories covered by several outlets
-        val big = item.image != null && (position == 0 || others.size >= 2)
+        val big = item.image != null && (featured || others.size >= 2)
+        hero.layoutParams = hero.layoutParams.apply { height = dp(if (featured) 210 else 190) }
+        thumb.layoutParams = thumb.layoutParams.apply { width = dp(64); height = dp(64) }
         hero.visibility = if (big) View.VISIBLE else View.GONE
         thumb.visibility = if (!big && item.image != null) View.VISIBLE else View.GONE
         val target = if (big) hero else thumb

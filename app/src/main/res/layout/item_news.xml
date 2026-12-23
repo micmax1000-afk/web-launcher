@@ -26,6 +26,7 @@
             android:contentDescription="@null" />
 
         <LinearLayout
+            android:id="@+id/newsBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
@@ -56,6 +57,17 @@
                     android:lineSpacingExtra="2dp"
                     android:maxLines="4"
                     android:ellipsize="end" />
+
+                <TextView
+                    android:id="@+id/newsSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textSize="14sp"
+                    android:lineSpacingExtra="2dp"
+                    android:maxLines="2"
+                    android:ellipsize="end"
+                    android:visibility="gone" />
 
                 <TextView
                     android:id="@+id/newsAlso"

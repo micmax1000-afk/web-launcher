@@ -157,7 +157,7 @@ internal fun MainActivity.renderNewsUnsafe() {
             text = c
             textSize = 14f
             setTypeface(typeface, if (active) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-            setTextColor(if (active) android.graphics.Color.WHITE else palette.text)
+            setTextColor(if (active) onAccentColor(accent) else palette.text)
             setPadding(dp(16), dp(8), dp(16), dp(8))
             background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = 18f * d

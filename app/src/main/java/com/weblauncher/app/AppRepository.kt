@@ -241,6 +241,7 @@ class AppRepository(context: Context) {
             return when (accent) {
                 "amber" -> R.style.Theme_WebLauncher_Amber
                 "green" -> R.style.Theme_WebLauncher_Green
+                "lime" -> R.style.Theme_WebLauncher_Lime
                 else -> R.style.Theme_WebLauncher
             }
         }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Di notte il lime e' chiarissimo (#C6F24E): sopra ci va testo scuro, non bianco. -->
+    <style name="Theme.WebLauncher.Lime" parent="Theme.WebLauncher">
+        <item name="colorPrimary">@color/accent_lime</item>
+        <item name="colorSecondary">@color/accent_lime</item>
+        <item name="colorOnPrimary">#101216</item>
+    </style>
+</resources>

@@ -32,6 +32,11 @@
         <item name="colorPrimary">@color/accent_green</item>
         <item name="colorSecondary">@color/accent_green</item>
     </style>
+    <style name="Theme.WebLauncher.Lime" parent="Theme.WebLauncher">
+        <item name="colorPrimary">@color/accent_lime</item>
+        <item name="colorSecondary">@color/accent_lime</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+    </style>
     <style name="WidgetLine">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

@@ -381,15 +381,11 @@ internal fun MainActivity.refreshList() {
 
 internal fun MainActivity.updateWebHint(q: String) {
     val text = q.trim()
-    val aiHint = findViewById<TextView>(R.id.aiSearchHint)
     if (text.isEmpty()) {
         webSearchHint.visibility = View.GONE
-        aiHint.visibility = View.GONE
     } else {
         webSearchHint.visibility = View.VISIBLE
         webSearchHint.text = "Cerca con ${repo.getSearchEngine().label}: $text"
-        aiHint.visibility = if (looksLikeUrl(text)) View.GONE else View.VISIBLE
-        aiHint.text = "✨ Chiedi all'AI: $text"
     }
 }
 
@@ -500,7 +496,7 @@ internal fun MainActivity.showAppMenu(item: AppItem) {
         if (item.desktop) "🖥 Versione desktop: sì (tocca per togliere)" else "🖥 Apri sempre in versione desktop",
         if (item.folder.isNullOrBlank()) "📁 Metti in una cartella" else "📁 Togli dalla cartella «${item.folder}»"
     )
-    MaterialAlertDialogBuilder(this).setTitle(item.name).setItems(options) { _, which ->
+    fun act(which: Int) {
         when (which) {
             0 -> adapter.startDrag(item.id)
             1 -> {
@@ -532,7 +528,86 @@ internal fun MainActivity.showAppMenu(item: AppItem) {
                     apps.removeAll { it.id == item.id }; persistApps(); refreshList(); toast("Eliminata")
                 }.setNegativeButton("Annulla", null).show()
         }
-    }.show()
+    }
+    // Foglio dal basso: icona grande, nome, categoria e sito, poi le stesse azioni di prima.
+    val palette = AppRepository.palette(this)
+    val d = resources.displayMetrics.density
+    fun dp(v: Int) = (v * d).toInt()
+    val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+    val root = android.widget.LinearLayout(this).apply {
+        orientation = android.widget.LinearLayout.VERTICAL
+        setPadding(dp(20), dp(14), dp(20), dp(24))
+    }
+    val header = android.widget.LinearLayout(this).apply {
+        orientation = android.widget.LinearLayout.HORIZONTAL
+        gravity = android.view.Gravity.CENTER_VERTICAL
+        setPadding(0, 0, 0, dp(10))
+    }
+    fun tileBg() = android.graphics.drawable.GradientDrawable().apply {
+        cornerRadius = 18f * d; setColor(palette.iconTile)
+        setStroke(dp(1).coerceAtLeast(1), palette.stroke)
+    }
+    val iconBox = android.widget.FrameLayout(this).apply {
+        layoutParams = android.widget.LinearLayout.LayoutParams(dp(64), dp(64))
+    }
+    val initials = TextView(this).apply {
+        text = item.name.take(2).uppercase(); textSize = 20f
+        setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(palette.text)
+        gravity = android.view.Gravity.CENTER; background = tileBg()
+        layoutParams = android.widget.FrameLayout.LayoutParams(dp(64), dp(64))
+    }
+    val icon = ImageView(this).apply {
+        background = tileBg(); scaleType = ImageView.ScaleType.CENTER_INSIDE
+        setPadding(dp(8), dp(8), dp(8), dp(8)); contentDescription = null
+        layoutParams = android.widget.FrameLayout.LayoutParams(dp(64), dp(64))
+        visibility = View.GONE
+    }
+    iconBox.addView(initials); iconBox.addView(icon)
+    val localIcon = item.iconPath?.let { java.io.File(it) }?.takeIf { it.exists() }
+    val host = try { Uri.parse(item.url).host } catch (_: Exception) { null }
+    val iconSource: Any? = localIcon ?: host?.let { "https://www.google.com/s2/favicons?domain=$it&sz=128" }
+    if (iconSource != null) {
+        icon.visibility = View.VISIBLE
+        icon.load(iconSource) {
+            crossfade(true)
+            listener(
+                onSuccess = { _, _ -> initials.visibility = View.GONE },
+                onError = { _, _ -> icon.visibility = View.GONE; initials.visibility = View.VISIBLE }
+            )
+        }
+    }
+    header.addView(iconBox)
+    val titles = android.widget.LinearLayout(this).apply {
+        orientation = android.widget.LinearLayout.VERTICAL
+        layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            .apply { marginStart = dp(14) }
+    }
+    titles.addView(TextView(this).apply {
+        text = item.name; textSize = 20f; maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        setTypeface(typeface, android.graphics.Typeface.BOLD); setTextColor(palette.text)
+    })
+    titles.addView(TextView(this).apply {
+        text = listOfNotNull(item.category.takeIf { it.isNotBlank() }, host).joinToString(" · ")
+        textSize = 13.5f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        setTextColor(palette.textMuted); setPadding(0, dp(2), 0, 0)
+    })
+    header.addView(titles)
+    root.addView(header)
+    options.forEachIndexed { which, label ->
+        root.addView(TextView(this).apply {
+            text = label; textSize = 16f
+            setTextColor(if (which == 6) (if (AppRepository.isLightUi(this@showAppMenu)) 0xFFD64555.toInt() else 0xFFFF6B7A.toInt()) else palette.text)
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            minimumHeight = dp(52); setPadding(dp(8), dp(6), dp(8), dp(6))
+            val tv = android.util.TypedValue()
+            theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+            setBackgroundResource(tv.resourceId)
+            setOnClickListener { sheet.dismiss(); act(which) }
+        })
+    }
+    sheet.setContentView(android.widget.ScrollView(this).apply { addView(root) })
+    sheet.show()
 }
 
 internal fun MainActivity.showAddEditDialog(existing: AppItem?) {
@@ -550,13 +625,82 @@ internal fun MainActivity.showAddEditDialog(existing: AppItem?) {
     }
     val nameEt = field("Nome", existing?.name.orEmpty())
     val urlEt = field("URL", existing?.url.orEmpty())
+    // Anteprima immediata: icona del sito (con ripiego a iniziali) e nome suggerito.
+    // Non salva nulla: il nome suggerito si usa solo toccando l'anteprima o salvando col Nome vuoto.
+    val palette = AppRepository.palette(this)
+    val d = resources.displayMetrics.density
+    fun dp(v: Int) = (v * d).toInt()
+    var suggestedName = ""
+    val preview = android.widget.LinearLayout(this).apply {
+        orientation = android.widget.LinearLayout.HORIZONTAL
+        gravity = android.view.Gravity.CENTER_VERTICAL
+        setPadding(dp(4), dp(10), dp(4), dp(10))
+        visibility = View.GONE
+    }
+    fun previewTile() = android.graphics.drawable.GradientDrawable().apply {
+        cornerRadius = 14f * d; setColor(palette.iconTile)
+        setStroke(dp(1).coerceAtLeast(1), palette.stroke)
+    }
+    val previewBox = android.widget.FrameLayout(this).apply {
+        layoutParams = android.widget.LinearLayout.LayoutParams(dp(48), dp(48))
+    }
+    val previewInitials = TextView(this).apply {
+        textSize = 16f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setTextColor(palette.text); gravity = android.view.Gravity.CENTER
+        background = previewTile()
+        layoutParams = android.widget.FrameLayout.LayoutParams(dp(48), dp(48))
+    }
+    val previewIcon = ImageView(this).apply {
+        background = previewTile(); scaleType = ImageView.ScaleType.CENTER_INSIDE
+        setPadding(dp(6), dp(6), dp(6), dp(6)); contentDescription = null
+        layoutParams = android.widget.FrameLayout.LayoutParams(dp(48), dp(48))
+        visibility = View.GONE
+    }
+    previewBox.addView(previewInitials); previewBox.addView(previewIcon)
+    preview.addView(previewBox)
+    val previewText = TextView(this).apply {
+        textSize = 14.5f; setTextColor(palette.text)
+        layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            .apply { marginStart = dp(12) }
+    }
+    preview.addView(previewText)
+    preview.setOnClickListener {
+        if (suggestedName.isNotBlank() && nameEt.text?.toString().isNullOrBlank()) {
+            nameEt.setText(suggestedName); nameEt.setSelection(suggestedName.length)
+        }
+    }
+    container.addView(preview)
+    fun updatePreview() {
+        val raw = urlEt.text?.toString()?.trim().orEmpty()
+        val host = if (looksLikeUrl(raw)) try { Uri.parse(normalizeUrl(raw)).host } catch (_: Exception) { null } else null
+        if (host.isNullOrBlank()) { preview.visibility = View.GONE; suggestedName = ""; return }
+        suggestedName = cleanTitle("", normalizeUrl(raw))
+        previewInitials.text = suggestedName.take(2).uppercase()
+        previewInitials.visibility = View.VISIBLE
+        previewText.text = "$suggestedName\n$host · tocca per usare questo nome"
+        preview.visibility = View.VISIBLE
+        previewIcon.visibility = View.VISIBLE
+        previewIcon.load("https://www.google.com/s2/favicons?domain=$host&sz=128") {
+            crossfade(true)
+            listener(
+                onSuccess = { _, _ -> previewInitials.visibility = View.GONE },
+                onError = { _, _ -> previewIcon.visibility = View.GONE; previewInitials.visibility = View.VISIBLE }
+            )
+        }
+    }
+    urlEt.addTextChangedListener(object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { updatePreview() }
+        override fun afterTextChanged(s: Editable?) {}
+    })
+    updatePreview()
     val catEt = field("Categoria", existing?.category ?: categories.firstOrNull().orEmpty())
     MaterialAlertDialogBuilder(this)
         .setTitle(if (existing == null) "Aggiungi Web App" else "Modifica / Sposta")
         .setView(container)
         .setPositiveButton("Salva") { _, _ ->
-            val name = nameEt.text?.toString()?.trim().orEmpty()
             val url = urlEt.text?.toString()?.trim().orEmpty()
+            val name = nameEt.text?.toString()?.trim().orEmpty().ifBlank { suggestedName }
             val cat = catEt.text?.toString()?.trim().orEmpty().ifBlank { "Utility" }
             if (name.isBlank() || url.isBlank()) { toast("Nome e URL obbligatori"); return@setPositiveButton }
             if (cat !in categories) { categories.add(cat); repo.saveCategories(categories) }
